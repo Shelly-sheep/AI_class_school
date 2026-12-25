@@ -288,6 +288,169 @@ async function main() {
     assert.equal(engine.getSnapshot().spotlightBullet, null);
   });
 
+  await test("白板动作按顺序生成元素，wb_clear 清空画布", async () => {
+    const classroom = makeClassroom();
+    classroom.sections = [
+      {
+        id: "wb-section",
+        index: 0,
+        title: "白板推演",
+        summary: "测试白板动作",
+        sceneType: "whiteboard",
+        status: "ready",
+        scene: {
+          type: "whiteboard",
+          title: "白板推演",
+          actions: [
+            {
+              id: "wb-open",
+              type: "wb_open",
+              timeDelay: 0,
+              durationMs: 60,
+            },
+            {
+              id: "wb-text",
+              type: "wb_draw_text",
+              x: 80,
+              y: 80,
+              text: "牛顿第二定律",
+              fontSize: 32,
+              color: "#1E293B",
+              timeDelay: 0,
+              durationMs: 60,
+            },
+            {
+              id: "wb-rect",
+              type: "wb_draw_shape",
+              shape: "rect",
+              x: 80,
+              y: 180,
+              width: 240,
+              height: 120,
+              color: "#3B82F6",
+              strokeWidth: 3,
+              timeDelay: 0,
+              durationMs: 60,
+            },
+            {
+              id: "wb-arrow",
+              type: "wb_draw_shape",
+              shape: "arrow",
+              x: 340,
+              y: 240,
+              width: 200,
+              height: 0,
+              color: "#EF4444",
+              strokeWidth: 3,
+              timeDelay: 0,
+              durationMs: 60,
+            },
+            {
+              id: "wb-clear",
+              type: "wb_clear",
+              timeDelay: 0,
+              durationMs: 60,
+            },
+          ],
+        },
+      },
+    ];
+
+    let opened = false;
+    let maxElements = 0;
+    let finalElements = -1;
+    const kinds = new Set<string>();
+
+    const engine = new PlaybackEngine({
+      onUpdate: (snapshot) => {
+        if (snapshot.whiteboardOpen) opened = true;
+        maxElements = Math.max(maxElements, snapshot.whiteboardElements.length);
+        finalElements = snapshot.whiteboardElements.length;
+        for (const element of snapshot.whiteboardElements) {
+          kinds.add(element.kind === "text" ? "text" : element.shape);
+        }
+      },
+    });
+
+    engine.load(classroom);
+    await engine.play();
+    await waitFor(() => engine.getStatus() === "finished");
+
+    assert.equal(opened, true);
+    assert.equal(maxElements, 3);
+    assert.equal(finalElements, 0);
+    assert.deepEqual([...kinds].sort(), ["arrow", "rect", "text"]);
+  });
+
+  await test("测验章节动作播完后停留，等待用户作答", async () => {
+    const classroom = makeClassroom();
+    classroom.sections = [
+      {
+        id: "quiz-section",
+        index: 0,
+        title: "随堂测验",
+        summary: "测试测验停留",
+        sceneType: "quiz",
+        status: "ready",
+        scene: {
+          type: "quiz",
+          title: "随堂测验",
+          totalScore: 20,
+          actions: [
+            {
+              id: "quiz-speech",
+              type: "speech",
+              roleId: "teacher-1",
+              text: "请完成测验",
+              timeDelay: 0,
+              durationMs: 20,
+            },
+          ],
+          questions: [
+            {
+              type: "single",
+              id: "q1",
+              question: "1 + 1 = ?",
+              options: [
+                { id: "q1_a", text: "1" },
+                { id: "q1_b", text: "2" },
+              ],
+              correctOptionId: "q1_b",
+              explanation: "1 + 1 = 2",
+              score: 10,
+            },
+            {
+              type: "single",
+              id: "q2",
+              question: "2 + 2 = ?",
+              options: [
+                { id: "q2_a", text: "3" },
+                { id: "q2_b", text: "4" },
+              ],
+              correctOptionId: "q2_b",
+              explanation: "2 + 2 = 4",
+              score: 10,
+            },
+          ],
+        },
+      },
+    ];
+
+    const engine = new PlaybackEngine({
+      onUpdate: () => undefined,
+    });
+
+    engine.load(classroom);
+    await engine.play();
+    await waitFor(() => engine.getStatus() === "paused");
+
+    assert.equal(engine.getStatus(), "paused");
+    assert.equal(engine.getSectionIndex(), 0);
+
+    await engine.nextSection();
+    assert.equal(engine.getStatus(), "finished");
+  });
+
   console.log("[DONE] playback engine tests passed");
 }
 

@@ -10,6 +10,7 @@ import type {
   PlaybackSnapshot,
   PlaybackStatus,
   SpeechState,
+  WhiteboardElement,
 } from "@/lib/playback/types";
 
 /**
@@ -30,11 +31,14 @@ import type {
 export interface PlaybackEngineOptions {
   onUpdate: (snapshot: PlaybackSnapshot) => void;
   handlers?: PlaybackHandlers;
+  /** 测验章节动作播完后停留，等待用户作答 */
+  holdOnQuiz?: boolean;
 }
 
 export class PlaybackEngine {
   private readonly onUpdate: (snapshot: PlaybackSnapshot) => void;
   private readonly handlers: PlaybackHandlers;
+  private readonly holdOnQuiz: boolean;
 
   private classroom: Classroom | null = null;
   private status: PlaybackStatus = "idle";
@@ -42,6 +46,8 @@ export class PlaybackEngine {
   private actionIndex = 0;
   private spotlightBullet: number | null = null;
   private currentSpeech: SpeechState | null = null;
+  private whiteboardOpen = false;
+  private whiteboardElements: WhiteboardElement[] = [];
 
   private runToken = 0;
   private loopPromise: Promise<void> | null = null;
@@ -51,6 +57,7 @@ export class PlaybackEngine {
   constructor(options: PlaybackEngineOptions) {
     this.onUpdate = options.onUpdate;
     this.handlers = options.handlers ?? defaultPlaybackHandlers;
+    this.holdOnQuiz = options.holdOnQuiz ?? true;
   }
 
   getSnapshot(): PlaybackSnapshot {
@@ -60,6 +67,8 @@ export class PlaybackEngine {
       actionIndex: this.actionIndex,
       spotlightBullet: this.spotlightBullet,
       currentSpeech: this.currentSpeech,
+      whiteboardOpen: this.whiteboardOpen,
+      whiteboardElements: this.whiteboardElements,
     };
   }
 
@@ -216,6 +225,11 @@ export class PlaybackEngine {
 
         const actions = section.scene.actions;
         if (this.actionIndex >= actions.length) {
+          if (section.scene.type === "quiz" && this.holdOnQuiz) {
+            this.status = "paused";
+            this.emit();
+            return;
+          }
           if (!this.advanceSection()) {
             this.finish(token);
             return;
@@ -266,6 +280,18 @@ export class PlaybackEngine {
       },
       setSpeech: (speech) => {
         this.currentSpeech = speech;
+        this.emit();
+      },
+      setWhiteboardOpen: (open) => {
+        this.whiteboardOpen = open;
+        this.emit();
+      },
+      addWhiteboardElement: (element) => {
+        this.whiteboardElements = [...this.whiteboardElements, element];
+        this.emit();
+      },
+      clearWhiteboardElements: () => {
+        this.whiteboardElements = [];
         this.emit();
       },
       isInterrupted: () => this.runToken !== token,
@@ -350,6 +376,8 @@ export class PlaybackEngine {
   private clearCues(): void {
     this.spotlightBullet = null;
     this.currentSpeech = null;
+    this.whiteboardOpen = false;
+    this.whiteboardElements = [];
   }
 
   private emit(): void {

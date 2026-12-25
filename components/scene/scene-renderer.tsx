@@ -1,19 +1,21 @@
-import {
-  ClipboardCheckIcon,
-  PenToolIcon,
-  PresentationIcon,
-} from "lucide-react";
-
+import { QuizScene } from "@/components/scene/quiz-scene";
 import { SlideScene } from "@/components/scene/slide-scene";
-import { Badge } from "@/components/ui/badge";
+import { WhiteboardCanvas } from "@/components/scene/whiteboard-canvas";
+import type { WhiteboardElement } from "@/lib/playback/types";
 import type { Section } from "@/lib/types/classroom";
 
 export function SceneRenderer({
   section,
   spotlightBullet,
+  whiteboardOpen,
+  whiteboardElements,
+  onQuizContinue,
 }: {
   section: Section | null;
   spotlightBullet: number | null;
+  whiteboardOpen: boolean;
+  whiteboardElements: WhiteboardElement[];
+  onQuizContinue?: () => void;
 }) {
   if (!section || section.status === "failed" || !section.scene) {
     return (
@@ -35,22 +37,29 @@ export function SceneRenderer({
     );
   }
 
-  const Icon =
-    section.scene.type === "whiteboard" ? PenToolIcon : ClipboardCheckIcon;
-  const label = section.scene.type === "whiteboard" ? "白板推演" : "随堂测验";
+  if (section.scene.type === "whiteboard") {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-semibold">{section.scene.title}</h2>
+          <span className="text-xs text-muted-foreground">
+            1000 × 600 虚拟坐标
+          </span>
+        </div>
+        <WhiteboardCanvas
+          open={whiteboardOpen}
+          elements={whiteboardElements}
+          label={section.scene.title}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-xl border bg-card p-8 text-center">
-      <Icon className="size-10 text-muted-foreground" />
-      <Badge variant="outline">{label}</Badge>
-      <h2 className="text-2xl font-semibold">{section.scene.title}</h2>
-      <p className="max-w-md text-sm text-muted-foreground">
-        {section.scene.type === "whiteboard"
-          ? "白板场景与逐笔绘制将在 M2 接入，当前保留讲解节奏。"
-          : "测验作答与评分将在 M2 接入，当前保留讲解节奏。"}
-      </p>
-    </div>
+    <QuizScene
+      key={section.id}
+      scene={section.scene}
+      onContinue={onQuizContinue}
+    />
   );
 }
-
-export const SCENE_ICON = PresentationIcon;

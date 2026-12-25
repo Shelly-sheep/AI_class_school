@@ -13,7 +13,9 @@
     "test:pipeline": "tsx lib/generation/pipeline.test.ts",
     "test:playback": "tsx lib/playback/engine.test.ts",
     "test:slide": "tsx components/scene/slide-scene.test.tsx",
-    "test:unit": "pnpm test:json && pnpm test:semaphore && pnpm test:pipeline && pnpm test:playback && pnpm test:slide"
+    "test:quiz": "tsx lib/quiz/scoring.test.ts",
+    "test:whiteboard": "tsx components/scene/whiteboard-canvas.test.tsx",
+    "test:unit": "pnpm test:json && pnpm test:semaphore && pnpm test:pipeline && pnpm test:playback && pnpm test:slide && pnpm test:quiz && pnpm test:whiteboard"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.123",

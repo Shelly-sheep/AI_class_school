@@ -19,6 +19,8 @@ const initialSnapshot: PlaybackSnapshot = {
   actionIndex: 0,
   spotlightBullet: null,
   currentSpeech: null,
+  whiteboardOpen: false,
+  whiteboardElements: [],
 };
 
 export const usePlaybackStore = create<PlaybackState>()((set) => ({

@@ -26,21 +26,43 @@ export const defaultPlaybackHandlers: PlaybackHandlers = {
 
   wb_open: async (action, context) => {
     if (action.type !== "wb_open") return;
+    context.setWhiteboardOpen(true);
     await context.wait(action.durationMs);
   },
 
   wb_draw_text: async (action, context) => {
     if (action.type !== "wb_draw_text") return;
+    context.addWhiteboardElement({
+      kind: "text",
+      id: action.id,
+      x: action.x,
+      y: action.y,
+      text: action.text,
+      fontSize: action.fontSize,
+      color: action.color,
+    });
     await context.wait(action.durationMs);
   },
 
   wb_draw_shape: async (action, context) => {
     if (action.type !== "wb_draw_shape") return;
+    context.addWhiteboardElement({
+      kind: "shape",
+      id: action.id,
+      shape: action.shape,
+      x: action.x,
+      y: action.y,
+      width: action.width,
+      height: action.height,
+      color: action.color,
+      strokeWidth: action.strokeWidth,
+    });
     await context.wait(action.durationMs);
   },
 
   wb_clear: async (action, context) => {
     if (action.type !== "wb_clear") return;
+    context.clearWhiteboardElements();
     await context.wait(action.durationMs);
   },
 };

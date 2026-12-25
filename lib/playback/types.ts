@@ -3,6 +3,7 @@ import type {
   ActionType,
   Classroom,
   Section,
+  WbShapeKind,
 } from "@/lib/types/classroom";
 
 export type PlaybackStatus =
@@ -17,12 +18,40 @@ export interface SpeechState {
   text: string;
 }
 
+export interface WhiteboardTextElement {
+  kind: "text";
+  id: string;
+  x: number;
+  y: number;
+  text: string;
+  fontSize: number;
+  color: string;
+}
+
+export interface WhiteboardShapeElement {
+  kind: "shape";
+  id: string;
+  shape: WbShapeKind;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  color: string;
+  strokeWidth: number;
+}
+
+export type WhiteboardElement =
+  | WhiteboardTextElement
+  | WhiteboardShapeElement;
+
 export interface PlaybackSnapshot {
   status: PlaybackStatus;
   sectionIndex: number;
   actionIndex: number;
   spotlightBullet: number | null;
   currentSpeech: SpeechState | null;
+  whiteboardOpen: boolean;
+  whiteboardElements: WhiteboardElement[];
 }
 
 export interface PlaybackContext {
@@ -31,6 +60,9 @@ export interface PlaybackContext {
   wait: (ms: number) => Promise<void>;
   setSpotlight: (bulletIndex: number | null) => void;
   setSpeech: (speech: SpeechState | null) => void;
+  setWhiteboardOpen: (open: boolean) => void;
+  addWhiteboardElement: (element: WhiteboardElement) => void;
+  clearWhiteboardElements: () => void;
   isInterrupted: () => boolean;
 }
 

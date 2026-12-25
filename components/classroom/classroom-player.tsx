@@ -27,6 +27,10 @@ export function ClassroomPlayer({ classroom }: { classroom: Classroom }) {
     (state) => state.spotlightBullet,
   );
   const currentSpeech = usePlaybackStore((state) => state.currentSpeech);
+  const whiteboardOpen = usePlaybackStore((state) => state.whiteboardOpen);
+  const whiteboardElements = usePlaybackStore(
+    (state) => state.whiteboardElements,
+  );
 
   useEffect(() => {
     const engine = new PlaybackEngine({
@@ -61,6 +65,14 @@ export function ClassroomPlayer({ classroom }: { classroom: Classroom }) {
     } else {
       void engine.play();
     }
+  }
+
+  async function continueAfterQuiz() {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const isLast = sectionIndex >= totalSections - 1;
+    await engine.nextSection();
+    if (!isLast) void engine.play();
   }
 
   return (
@@ -118,6 +130,9 @@ export function ClassroomPlayer({ classroom }: { classroom: Classroom }) {
           <SceneRenderer
             section={section}
             spotlightBullet={spotlightBullet}
+            whiteboardOpen={whiteboardOpen}
+            whiteboardElements={whiteboardElements}
+            onQuizContinue={continueAfterQuiz}
           />
 
           <div className="flex min-h-[68px] items-center rounded-lg border bg-muted/30 p-3">
