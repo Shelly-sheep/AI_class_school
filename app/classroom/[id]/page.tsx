@@ -1,11 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AlertCircleIcon, Loader2Icon } from "lucide-react";
+import { AlertCircleIcon, Loader2Icon, RefreshCwIcon } from "lucide-react";
 
 import { ClassroomPlayer } from "@/components/classroom/classroom-player";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getClassroom } from "@/lib/db/classrooms";
 import type { Classroom } from "@/lib/types/classroom";
 
@@ -17,16 +19,27 @@ type PageState =
 
 export default function ClassroomPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-screen items-center justify-center gap-2 text-sm text-muted-foreground">
-          <Loader2Icon className="size-4 animate-spin" />
-          正在读取课堂…
-        </main>
-      }
-    >
+    <Suspense fallback={<ClassroomSkeleton />}>
       <ClassroomContent />
     </Suspense>
+  );
+}
+
+function ClassroomSkeleton() {
+  return (
+    <main className="flex min-h-screen flex-col bg-background">
+      <div className="border-b px-4 py-3">
+        <Skeleton className="h-8 w-64" />
+      </div>
+      <div className="mx-auto grid w-full max-w-7xl flex-1 gap-4 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-3">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="min-h-[420px] w-full rounded-xl" />
+          <Skeleton className="h-[68px] w-full rounded-lg" />
+        </div>
+        <Skeleton className="hidden h-[calc(100vh-220px)] min-h-[420px] rounded-xl lg:block" />
+      </div>
+    </main>
   );
 }
 
@@ -35,6 +48,21 @@ function ClassroomContent() {
   const id = params.id;
   const [state, setState] = useState<PageState>({ status: "loading" });
 
+  const load = useCallback(async () => {
+    setState({ status: "loading" });
+    try {
+      const classroom = await getClassroom(id);
+      setState(
+        classroom ? { status: "ready", classroom } : { status: "missing" },
+      );
+    } catch (error) {
+      setState({
+        status: "error",
+        message: error instanceof Error ? error.message : "课堂读取失败",
+      });
+    }
+  }, [id]);
+
   useEffect(() => {
     let active = true;
 
@@ -42,17 +70,14 @@ function ClassroomContent() {
       .then((classroom) => {
         if (!active) return;
         setState(
-          classroom
-            ? { status: "ready", classroom }
-            : { status: "missing" },
+          classroom ? { status: "ready", classroom } : { status: "missing" },
         );
       })
       .catch((error: unknown) => {
         if (!active) return;
         setState({
           status: "error",
-          message:
-            error instanceof Error ? error.message : "课堂读取失败",
+          message: error instanceof Error ? error.message : "课堂读取失败",
         });
       });
 
@@ -82,12 +107,17 @@ function ClassroomContent() {
             ? "该课堂可能已被删除，或不在当前浏览器中。"
             : state.message}
         </p>
-        <Link
-          href="/"
-          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-        >
-          返回首页
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {state.status === "error" ? (
+            <Button type="button" onClick={() => void load()}>
+              <RefreshCwIcon />
+              重试
+            </Button>
+          ) : null}
+          <Button type="button" variant="outline" render={<Link href="/" />}>
+            返回首页
+          </Button>
+        </div>
       </main>
     );
   }

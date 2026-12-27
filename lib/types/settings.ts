@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { TtsProviderSchema } from "@/lib/types/tts";
+
 /** 支持的 LLM 供应商；modelId 格式统一为 provider/model-name */
 export const ProviderIdSchema = z.enum([
   "openai",
@@ -23,6 +25,9 @@ export const SettingsSchema = z.object({
   apiKeys: ApiKeysSchema.default({}),
   modelId: z.string().min(1),
   language: LanguageSchema.default("zh"),
+  ttsEnabled: z.boolean().default(true),
+  ttsProvider: TtsProviderSchema.default("openai"),
+  ttsVoice: z.string().min(1).max(100).default("alloy"),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

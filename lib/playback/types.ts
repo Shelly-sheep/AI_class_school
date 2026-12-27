@@ -54,10 +54,23 @@ export interface PlaybackSnapshot {
   whiteboardElements: WhiteboardElement[];
 }
 
+export interface SpeechPlayback {
+  done: Promise<void>;
+  pause: () => void;
+  resume: () => void;
+  stop: () => void;
+}
+
+export type SpeechSynthesizer = (
+  text: string,
+  fallbackMs: number,
+) => SpeechPlayback;
+
 export interface PlaybackContext {
   classroom: Classroom;
   section: Section;
   wait: (ms: number) => Promise<void>;
+  speak: SpeechSynthesizer;
   setSpotlight: (bulletIndex: number | null) => void;
   setSpeech: (speech: SpeechState | null) => void;
   setWhiteboardOpen: (open: boolean) => void;

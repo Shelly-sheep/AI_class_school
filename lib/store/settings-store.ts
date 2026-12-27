@@ -23,6 +23,9 @@ export const useSettingsStore = create<SettingsStore>()(
       apiKeys: {},
       modelId: FALLBACK_MODEL_ID,
       language: "zh",
+      ttsEnabled: true,
+      ttsProvider: "openai",
+      ttsVoice: "alloy",
 
       setApiKey: (provider, apiKey) =>
         set((state) => {
@@ -47,6 +50,9 @@ export const useSettingsStore = create<SettingsStore>()(
         apiKeys: state.apiKeys,
         modelId: state.modelId,
         language: state.language,
+        ttsEnabled: state.ttsEnabled,
+        ttsProvider: state.ttsProvider,
+        ttsVoice: state.ttsVoice,
       }),
       merge: (persistedState, currentState) => {
         const parsed = SettingsSchema.partial().safeParse(persistedState);

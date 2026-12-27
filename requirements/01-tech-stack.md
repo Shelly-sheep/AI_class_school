@@ -70,6 +70,7 @@ public/                       静态资源
 | `DEEPSEEK_API_KEY` | DeepSeek | 否（使用 DeepSeek 时必填） |
 | `DASHSCOPE_API_KEY` | 通义千问 DashScope | 否（使用 Qwen 时必填） |
 | `DEFAULT_MODEL_ID` | 默认模型标识（`provider/model-name`） | 是 |
+| `INDEXTTS_BASE_URL` | 本地 IndexTTS 服务地址（可选，提供 `POST /tts`） | 否 |
 
 - 真实值只写 `.env.local`；`.env.example` 只保留变量名与占位符。
 - 服务端读取环境变量，客户端不得读取（`NEXT_PUBLIC_` 前缀仅限非敏感配置）。

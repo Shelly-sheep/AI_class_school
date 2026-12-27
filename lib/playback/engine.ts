@@ -1,4 +1,5 @@
 import { defaultPlaybackHandlers } from "@/lib/playback/handlers";
+import { createTimedSpeech } from "@/lib/playback/speech";
 import type {
   Action,
   Classroom,
@@ -9,7 +10,9 @@ import type {
   PlaybackHandlers,
   PlaybackSnapshot,
   PlaybackStatus,
+  SpeechPlayback,
   SpeechState,
+  SpeechSynthesizer,
   WhiteboardElement,
 } from "@/lib/playback/types";
 
@@ -33,12 +36,21 @@ export interface PlaybackEngineOptions {
   handlers?: PlaybackHandlers;
   /** 测验章节动作播完后停留，等待用户作答 */
   holdOnQuiz?: boolean;
+  /** 白板章节动作播完后停留，触发多角色讨论 */
+  holdOnWhiteboard?: boolean;
+  /** TTS 播放器；缺省时按字幕节奏播放 */
+  speak?: SpeechSynthesizer;
+  /** 预取后续台词的语音，降低句间等待 */
+  prefetch?: (text: string) => void;
 }
 
 export class PlaybackEngine {
   private readonly onUpdate: (snapshot: PlaybackSnapshot) => void;
   private readonly handlers: PlaybackHandlers;
   private readonly holdOnQuiz: boolean;
+  private readonly holdOnWhiteboard: boolean;
+  private readonly speak: SpeechSynthesizer;
+  private readonly prefetch: ((text: string) => void) | null;
 
   private classroom: Classroom | null = null;
   private status: PlaybackStatus = "idle";
@@ -48,6 +60,7 @@ export class PlaybackEngine {
   private currentSpeech: SpeechState | null = null;
   private whiteboardOpen = false;
   private whiteboardElements: WhiteboardElement[] = [];
+  private activeSpeech: SpeechPlayback | null = null;
 
   private runToken = 0;
   private loopPromise: Promise<void> | null = null;
@@ -58,6 +71,11 @@ export class PlaybackEngine {
     this.onUpdate = options.onUpdate;
     this.handlers = options.handlers ?? defaultPlaybackHandlers;
     this.holdOnQuiz = options.holdOnQuiz ?? true;
+    this.holdOnWhiteboard = options.holdOnWhiteboard ?? true;
+    this.speak =
+      options.speak ??
+      ((_text, fallbackMs) => createTimedSpeech(fallbackMs));
+    this.prefetch = options.prefetch ?? null;
   }
 
   getSnapshot(): PlaybackSnapshot {
@@ -98,6 +116,7 @@ export class PlaybackEngine {
     if (this.status === "playing") return;
     if (this.status === "paused") {
       this.resume();
+      if (!this.loopPromise) this.startLoop();
       return;
     }
 
@@ -114,18 +133,21 @@ export class PlaybackEngine {
 
     this.status = "playing";
     this.emit();
+    this.prefetchUpcoming();
     this.startLoop();
   }
 
   pause(): void {
     if (this.status !== "playing") return;
     this.status = "paused";
+    this.activeSpeech?.pause();
     this.emit();
   }
 
   resume(): void {
     if (this.status !== "paused") return;
     this.status = "playing";
+    this.activeSpeech?.resume();
     this.emit();
 
     const resolvers = [...this.pauseResolvers];
@@ -134,6 +156,8 @@ export class PlaybackEngine {
   }
 
   stop(): void {
+    this.activeSpeech?.stop();
+    this.activeSpeech = null;
     this.runToken += 1;
     this.interruptWaits();
     this.status = "ready";
@@ -162,7 +186,10 @@ export class PlaybackEngine {
         : "ready";
     this.emit();
 
-    if (wasPlaying) this.startLoop();
+    if (wasPlaying) {
+      this.prefetchUpcoming();
+      this.startLoop();
+    }
   }
 
   async prevSection(): Promise<void> {
@@ -182,10 +209,15 @@ export class PlaybackEngine {
         : "ready";
     this.emit();
 
-    if (wasPlaying) this.startLoop();
+    if (wasPlaying) {
+      this.prefetchUpcoming();
+      this.startLoop();
+    }
   }
 
   destroy(): void {
+    this.activeSpeech?.stop();
+    this.activeSpeech = null;
     this.runToken += 1;
     this.interruptWaits();
     this.loopPromise = null;
@@ -230,6 +262,14 @@ export class PlaybackEngine {
             this.emit();
             return;
           }
+          if (
+            section.scene.type === "whiteboard" &&
+            this.holdOnWhiteboard
+          ) {
+            this.status = "paused";
+            this.emit();
+            return;
+          }
           if (!this.advanceSection()) {
             this.finish(token);
             return;
@@ -239,6 +279,7 @@ export class PlaybackEngine {
 
         const action = actions[this.actionIndex];
         this.actionIndex += 1;
+        this.prefetchUpcoming();
 
         if (action.timeDelay > 0) {
           await this.wait(action.timeDelay);
@@ -274,6 +315,14 @@ export class PlaybackEngine {
       classroom: this.classroom,
       section,
       wait: (ms) => this.wait(ms),
+      speak: (text, fallbackMs) => {
+        const playback = this.speak(text, fallbackMs);
+        this.activeSpeech = playback;
+        void playback.done.finally(() => {
+          if (this.activeSpeech === playback) this.activeSpeech = null;
+        });
+        return playback;
+      },
       setSpotlight: (bulletIndex) => {
         this.spotlightBullet = bulletIndex;
         this.emit();
@@ -311,6 +360,7 @@ export class PlaybackEngine {
       const section = this.currentSection();
       if (section && section.status === "ready" && section.scene) {
         this.emit();
+        this.prefetchUpcoming();
         return true;
       }
     }
@@ -326,6 +376,8 @@ export class PlaybackEngine {
   }
 
   private async interruptAndSettle(): Promise<void> {
+    this.activeSpeech?.stop();
+    this.activeSpeech = null;
     this.runToken += 1;
     this.interruptWaits();
 
@@ -367,6 +419,20 @@ export class PlaybackEngine {
 
   private currentSection(): Section | null {
     return this.classroom?.sections[this.sectionIndex] ?? null;
+  }
+
+  private prefetchUpcoming(): void {
+    if (!this.prefetch) return;
+    const actions = this.currentSection()?.scene?.actions;
+    if (!actions) return;
+
+    for (let index = this.actionIndex; index < actions.length; index += 1) {
+      const action = actions[index];
+      if (action.type === "speech") {
+        this.prefetch(action.text);
+        return;
+      }
+    }
   }
 
   private isPaused(): boolean {

@@ -1,18 +1,20 @@
 import type { PlaybackHandlers } from "@/lib/playback/types";
-
-function estimateSpeechDuration(text: string): number {
-  return Math.min(9_000, Math.max(1_500, 1_200 + text.length * 120));
-}
+import { estimateSpeechDuration } from "@/lib/playback/speech";
 
 /**
  * 默认 Action handlers。
- * M1-3 只渲染 Slide；白板/测验动作保留时间节奏，视觉在 M2 接入。
+ * speech 通过 context.speak 播放音频；TTS 失败时 speak 自行降级为字幕节奏。
  */
 export const defaultPlaybackHandlers: PlaybackHandlers = {
   speech: async (action, context) => {
     if (action.type !== "speech") return;
     context.setSpeech({ roleId: action.roleId, text: action.text });
-    await context.wait(action.durationMs ?? estimateSpeechDuration(action.text));
+    const playback = context.speak(
+      action.text,
+      action.durationMs ?? estimateSpeechDuration(action.text),
+    );
+    await playback.done;
+    if (!context.isInterrupted()) context.setSpeech(null);
   },
 
   spotlight: async (action, context) => {

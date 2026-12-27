@@ -1,29 +1,32 @@
 import { MessageSquareIcon, NotebookPenIcon } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { ChatPanel } from "@/components/chat/chat-panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type {
-  Classroom,
-  Section,
-  SpeechAction,
-} from "@/lib/types/classroom";
+import type { ChatMessage } from "@/lib/types/chat";
+import type { Classroom, Section } from "@/lib/types/classroom";
 import type { SpeechState } from "@/lib/playback/types";
 
 export function ClassroomSidePanel({
   classroom,
   section,
   currentSpeech,
+  chatMessages,
+  chatPending,
+  chatDisabled,
+  chatError,
+  chatNotice,
+  onAsk,
 }: {
   classroom: Classroom;
   section: Section | null;
   currentSpeech: SpeechState | null;
+  chatMessages: ChatMessage[];
+  chatPending: boolean;
+  chatDisabled: boolean;
+  chatError: string | null;
+  chatNotice: string | null;
+  onAsk: (question: string) => Promise<void>;
 }) {
-  const roleMap = new Map(classroom.roles.map((role) => [role.id, role]));
-  const speeches: SpeechAction[] =
-    section?.scene?.actions.filter(
-      (action): action is SpeechAction => action.type === "speech",
-    ) ?? [];
-
   return (
     <aside className="flex h-full min-h-0 flex-col rounded-xl border bg-card">
       <Tabs defaultValue="dialogue" className="flex min-h-0 flex-1 flex-col">
@@ -38,53 +41,18 @@ export function ClassroomSidePanel({
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent
-          value="dialogue"
-          className="min-h-0 flex-1 overflow-y-auto px-3 pb-3"
-        >
-          {speeches.length === 0 ? (
-            <p className="px-2 py-8 text-center text-sm text-muted-foreground">
-              本章节暂无台词。
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {speeches.map((speech, index) => {
-                const role = roleMap.get(speech.roleId);
-                const active =
-                  currentSpeech?.roleId === speech.roleId &&
-                  currentSpeech.text === speech.text;
-
-                return (
-                  <li
-                    key={`${speech.id}-${index}`}
-                    className={
-                      active
-                        ? "rounded-lg border border-primary/40 bg-primary/5 p-3"
-                        : "rounded-lg border bg-muted/20 p-3"
-                    }
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">
-                        {role?.avatarEmoji ?? "💬"}
-                      </span>
-                      <span
-                        className="text-sm font-medium"
-                        style={{ color: role?.color }}
-                      >
-                        {role?.name ?? "角色"}
-                      </span>
-                      {active ? (
-                        <Badge variant="secondary">正在说</Badge>
-                      ) : null}
-                    </div>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                      {speech.text}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+        <TabsContent value="dialogue" className="min-h-0 flex-1">
+          <ChatPanel
+            classroom={classroom}
+            section={section}
+            currentSpeech={currentSpeech}
+            messages={chatMessages}
+            pending={chatPending}
+            disabled={chatDisabled}
+            error={chatError}
+            notice={chatNotice}
+            onAsk={onAsk}
+          />
         </TabsContent>
 
         <TabsContent

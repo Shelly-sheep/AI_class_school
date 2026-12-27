@@ -381,11 +381,25 @@ export function GenerateWizard() {
         {step === "roles" ? (
           <section className="space-y-4">
             <h2 className="text-lg font-semibold">1. 课堂角色</h2>
-            {rolesLoading || roles.length === 0 ? (
+            {rolesLoading ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 <Skeleton className="h-32 sm:col-span-2" />
                 <Skeleton className="h-32" />
                 <Skeleton className="h-32" />
+              </div>
+            ) : roles.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-8 text-center">
+                <p className="text-sm text-muted-foreground">
+                  还没有生成角色，请检查模型与 API Key 后重试。
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void runRoles()}
+                >
+                  <RefreshCwIcon />
+                  重新生成角色
+                </Button>
               </div>
             ) : (
               <RoleCards roles={roles} />
@@ -409,12 +423,27 @@ export function GenerateWizard() {
         {step === "outline" ? (
           <section className="space-y-4">
             <h2 className="text-lg font-semibold">2. 课程大纲</h2>
-            {outlineLoading || !title ? (
+            {outlineLoading ? (
               <div className="space-y-2">
                 <Skeleton className="h-8 w-2/3" />
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-16 w-full" />
                 <Skeleton className="h-16 w-full" />
+              </div>
+            ) : !title ? (
+              <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-8 text-center">
+                <p className="text-sm text-muted-foreground">
+                  大纲尚未生成，请重试或返回上一步。
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void runOutline()}
+                  disabled={roles.length === 0}
+                >
+                  <RefreshCwIcon />
+                  重新生成大纲
+                </Button>
               </div>
             ) : (
               <OutlineList title={title} summary={summary} sections={sections} />

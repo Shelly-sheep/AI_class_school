@@ -370,6 +370,7 @@ async function main() {
           kinds.add(element.kind === "text" ? "text" : element.shape);
         }
       },
+      holdOnWhiteboard: false,
     });
 
     engine.load(classroom);
@@ -449,6 +450,45 @@ async function main() {
 
     await engine.nextSection();
     assert.equal(engine.getStatus(), "finished");
+  });
+
+  await test("语音播放会随暂停/继续/停止同步控制", async () => {
+    let resolveSpeech: (() => void) | undefined;
+    const calls: string[] = [];
+
+    const engine = new PlaybackEngine({
+      onUpdate: () => undefined,
+      holdOnWhiteboard: false,
+      holdOnQuiz: false,
+      speak: () => {
+        calls.push("speak");
+        return {
+          done: new Promise<void>((resolve) => {
+            resolveSpeech = resolve;
+          }),
+          pause: () => calls.push("pause"),
+          resume: () => calls.push("resume"),
+          stop: () => {
+            calls.push("stop");
+            resolveSpeech?.();
+          },
+        };
+      },
+    });
+
+    engine.load(makeClassroom());
+    void engine.play();
+    await waitFor(() => calls.includes("speak"));
+
+    engine.pause();
+    assert.equal(calls.includes("pause"), true);
+
+    engine.resume();
+    assert.equal(calls.includes("resume"), true);
+
+    engine.stop();
+    assert.equal(calls.includes("stop"), true);
+    assert.equal(engine.getStatus(), "ready");
   });
 
   console.log("[DONE] playback engine tests passed");
