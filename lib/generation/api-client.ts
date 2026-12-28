@@ -6,7 +6,9 @@ import {
   GenerateActionsResponseSchema,
   GenerateOutlineResponseSchema,
   GenerateRolesResponseSchema,
+  type GenerateOutlineData,
 } from "@/lib/types/generation";
+import type { TokenUsage } from "@/lib/types/usage";
 
 export interface GenerationAuth {
   modelId: string;
@@ -72,7 +74,7 @@ export async function requestRoles(input: {
   topic: string;
   rolePreference: RolePreference;
   auth: GenerationAuth;
-}): Promise<Role[]> {
+}): Promise<{ roles: Role[]; usage?: TokenUsage }> {
   const result = await postApi(
     "/api/generate-roles",
     {
@@ -85,12 +87,12 @@ export async function requestRoles(input: {
   if (!result.ok) {
     throw new GenerationRequestError(result.error.code, result.error.message);
   }
-  return result.data.roles;
+  return result.data;
 }
 
 export async function requestOutline(
   input: BaseRequest & { roles: Role[] },
-): Promise<{ title: string; summary: string; sections: Section[] }> {
+): Promise<GenerateOutlineData> {
   const result = await postApi(
     "/api/generate-outline",
     {
@@ -111,7 +113,7 @@ export async function requestActions(
     roles: Role[];
     section: Section;
   },
-): Promise<{ sectionId: string; scene: Scene }> {
+): Promise<{ sectionId: string; scene: Scene; usage?: TokenUsage }> {
   const result = await postApi(
     "/api/generate-actions",
     {

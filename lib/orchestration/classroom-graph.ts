@@ -5,6 +5,7 @@ import { generateText } from "ai";
 
 import { toModelApiError } from "@/lib/ai/errors";
 import { getModel } from "@/lib/ai/providers";
+import { addTokenUsage, toTokenUsage } from "@/lib/ai/usage";
 import { buildDiscussionPrompt } from "@/lib/ai/prompts/tasks/discussion";
 import {
   DiscussionDataSchema,
@@ -13,6 +14,7 @@ import {
   type DiscussionRequest,
 } from "@/lib/types/chat";
 import type { Role } from "@/lib/types/classroom";
+import type { TokenUsage } from "@/lib/types/usage";
 
 const DiscussionState = Annotation.Root({
   topic: Annotation<string>(),
@@ -78,6 +80,7 @@ function createDefaultDeps(
   modelId: string,
   apiKey: string | undefined,
   signal: AbortSignal | undefined,
+  onUsage: (usage: TokenUsage) => void,
 ): DiscussionDeps {
   return {
     generateReply: async (input) => {
@@ -91,13 +94,15 @@ function createDefaultDeps(
         roleMap: roleMapOf(input.roles),
       });
 
-      const { text } = await generateText({
+      const { text, usage } = await generateText({
         model: getModel({ modelId, apiKey }),
         system,
         prompt,
         temperature: 0.7,
         abortSignal: signal,
       });
+      const tokenUsage = toTokenUsage(usage);
+      if (tokenUsage) onUsage(tokenUsage);
       return text;
     },
   };
@@ -203,8 +208,12 @@ export async function runDiscussion(
   deps?: DiscussionDeps,
   signal?: AbortSignal,
 ): Promise<DiscussionData> {
+  const usages: TokenUsage[] = [];
   const graph = buildGraph(
-    deps ?? createDefaultDeps(request.modelId, request.apiKey, signal),
+    deps ??
+      createDefaultDeps(request.modelId, request.apiKey, signal, (usage) =>
+        usages.push(usage),
+      ),
   );
 
   try {
@@ -222,11 +231,13 @@ export async function runDiscussion(
       errorCode: undefined,
     });
 
+    const usage = addTokenUsage(...usages);
     return DiscussionDataSchema.parse({
       messages: result.messages,
       degraded: result.degraded,
       stopReason: result.stopReason,
       ...(result.errorCode ? { errorCode: result.errorCode } : {}),
+      ...(usage ? { usage } : {}),
     });
   } catch {
     return {

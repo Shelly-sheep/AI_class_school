@@ -22,18 +22,3 @@ export async function getClassroom(id: string): Promise<Classroom | null> {
   }
   return parsed.data;
 }
-
-export async function listRecentClassrooms(
-  limit = 5,
-): Promise<Classroom[]> {
-  const rows = await getDatabase()
-    .classrooms.orderBy("updatedAt")
-    .reverse()
-    .limit(limit)
-    .toArray();
-
-  return rows.flatMap((row) => {
-    const parsed = ClassroomSchema.safeParse(row);
-    return parsed.success ? [parsed.data] : [];
-  });
-}

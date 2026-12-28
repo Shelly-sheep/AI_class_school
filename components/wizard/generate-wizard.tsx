@@ -25,13 +25,16 @@ import { RoleCards } from "@/components/wizard/role-cards";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { resolveProviderId } from "@/lib/ai/models";
+import { estimateCostUsd } from "@/lib/ai/pricing";
 import { saveClassroom } from "@/lib/db/classrooms";
+import { recordUsage } from "@/lib/db/usage";
 import {
   requestOutline,
   requestRoles,
   type GenerationAuth,
 } from "@/lib/generation/api-client";
 import { generateActionsForSections } from "@/lib/generation/pipeline";
+import { formatTokens, formatUsd } from "@/lib/usage/format";
 import { useGenerationStore } from "@/lib/store/generation-store";
 import { useSettingsStore } from "@/lib/store/settings-store";
 import {
@@ -40,6 +43,7 @@ import {
   type RolePreference,
   type Section,
 } from "@/lib/types/classroom";
+import type { TokenUsage, UsageTask } from "@/lib/types/usage";
 
 const STEPS = [
   { id: "roles", label: "角色" },
@@ -95,18 +99,52 @@ export function GenerateWizard() {
   const [actionsLoading, setActionsLoading] = useState(false);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [completion, setCompletion] = useState(false);
+  const [sessionUsage, setSessionUsage] = useState({
+    costUsd: 0,
+    totalTokens: 0,
+    calls: 0,
+  });
   const startedRef = useRef(false);
+
+  const trackUsage = useCallback(
+    (
+      task: UsageTask,
+      usage: TokenUsage | undefined,
+      label?: string,
+      sectionId?: string,
+    ) => {
+      if (!usage || usage.totalTokens <= 0) return;
+
+      const modelId = getAuth().modelId;
+      const costUsd = estimateCostUsd(modelId, usage);
+      setSessionUsage((current) => ({
+        costUsd: current.costUsd + costUsd,
+        totalTokens: current.totalTokens + usage.totalTokens,
+        calls: current.calls + usage.calls,
+      }));
+
+      void recordUsage({
+        task,
+        modelId,
+        usage,
+        ...(label ? { label } : {}),
+        ...(sectionId ? { sectionId } : {}),
+      }).catch(() => undefined);
+    },
+    [],
+  );
 
   const runRoles = useCallback(async () => {
     setRolesLoading(true);
     setError(null);
     try {
-      const nextRoles = await requestRoles({
+      const result = await requestRoles({
         topic,
         rolePreference,
         auth: getAuth(),
       });
-      setRoles(nextRoles);
+      setRoles(result.roles);
+      trackUsage("roles", result.usage, `角色 · ${topic}`);
     } catch (runError) {
       setError(toErrorMessage(runError));
     } finally {
@@ -117,6 +155,7 @@ export function GenerateWizard() {
     setError,
     setRoles,
     topic,
+    trackUsage,
   ]);
 
   useEffect(() => {
@@ -137,6 +176,7 @@ export function GenerateWizard() {
       });
       setOutline(outline);
       setStep("outline");
+      trackUsage("outline", outline.usage, `大纲 · ${topic}`);
     } catch (runError) {
       setError(toErrorMessage(runError));
     } finally {
@@ -189,6 +229,8 @@ export function GenerateWizard() {
         concurrency: 3,
         onProgress: (sectionId, status, sectionError) =>
           setSectionStatus(sectionId, status, sectionError),
+        onUsage: (sectionId, usage) =>
+          trackUsage("actions", usage, `章节 · ${topic}`, sectionId),
       });
       setSections(finalSections);
 
@@ -217,6 +259,8 @@ export function GenerateWizard() {
         concurrency: 1,
         onProgress: (sectionId, status, sectionError) =>
           setSectionStatus(sectionId, status, sectionError),
+        onUsage: (sectionId, usage) =>
+          trackUsage("actions", usage, `章节 · ${topic}`, sectionId),
       });
 
       if (updated) {
@@ -251,6 +295,8 @@ export function GenerateWizard() {
         concurrency: 3,
         onProgress: (sectionId, status, sectionError) =>
           setSectionStatus(sectionId, status, sectionError),
+        onUsage: (sectionId, usage) =>
+          trackUsage("actions", usage, `章节 · ${topic}`, sectionId),
       });
 
       const current = useGenerationStore.getState().sections;
@@ -315,6 +361,14 @@ export function GenerateWizard() {
             >
               首页
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => router.push("/usage")}
+            >
+              用量
+            </Button>
             <SettingsSheet />
           </div>
         </div>
@@ -361,6 +415,18 @@ export function GenerateWizard() {
             );
           })}
         </ol>
+
+        {sessionUsage.calls > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs">
+            <span className="text-muted-foreground">
+              本次生成：{sessionUsage.calls} 次模型调用 ·{" "}
+              {formatTokens(sessionUsage.totalTokens)} tokens
+            </span>
+            <span className="font-medium">
+              估算费用 {formatUsd(sessionUsage.costUsd)}
+            </span>
+          </div>
+        ) : null}
 
         {error ? (
           <div className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3">

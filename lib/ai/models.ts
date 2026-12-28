@@ -83,15 +83,6 @@ export const MODELS: ModelInfo[] = [
 
 export const FALLBACK_MODEL_ID = "deepseek/deepseek-chat";
 
-export function getProviderFromModelId(modelId: string): ProviderId {
-  const provider = modelId.split("/")[0];
-  const found = MODELS.find((model) => model.provider === provider);
-  if (!found) {
-    throw new Error(`未知的模型供应商标识：${modelId}`);
-  }
-  return found.provider;
-}
-
 /** 宽松解析：已知供应商即可，允许目录外的新模型名 */
 export function resolveProviderId(modelId: string): ProviderId | null {
   const parsed = ProviderIdSchema.safeParse(modelId.split("/")[0]);
@@ -104,8 +95,4 @@ export function getModelsByProvider(provider: ProviderId): ModelInfo[] {
 
 export function getDefaultModelForProvider(provider: ProviderId): string {
   return getModelsByProvider(provider)[0]?.id ?? FALLBACK_MODEL_ID;
-}
-
-export function isKnownModelId(modelId: string): boolean {
-  return MODELS.some((model) => model.id === modelId);
 }

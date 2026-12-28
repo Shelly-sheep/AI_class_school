@@ -9,6 +9,7 @@ import {
   type Role,
 } from "@/lib/types/classroom";
 import { ApiErrorSchema } from "@/lib/types/settings";
+import { TokenUsageSchema } from "@/lib/types/usage";
 
 const AuthFieldsSchema = z.object({
   modelId: z.string().min(3).max(150),
@@ -25,6 +26,7 @@ export type GenerateRolesRequest = z.infer<typeof GenerateRolesRequestSchema>;
 
 export const GenerateRolesDataSchema = z.object({
   roles: z.array(RoleSchema).min(3).max(5),
+  usage: TokenUsageSchema.optional(),
 });
 export type GenerateRolesData = z.infer<typeof GenerateRolesDataSchema>;
 
@@ -64,6 +66,7 @@ export const GenerateOutlineDataSchema = z.object({
   title: z.string().min(1).max(80),
   summary: z.string().min(1).max(300),
   sections: z.array(SectionSchema).min(4).max(6),
+  usage: TokenUsageSchema.optional(),
 });
 export type GenerateOutlineData = z.infer<typeof GenerateOutlineDataSchema>;
 
@@ -89,6 +92,7 @@ export type GenerateActionsRequest = z.infer<
 export const GenerateActionsDataSchema = z.object({
   sectionId: z.string().min(1),
   scene: SceneSchema,
+  usage: TokenUsageSchema.optional(),
 });
 export type GenerateActionsData = z.infer<typeof GenerateActionsDataSchema>;
 

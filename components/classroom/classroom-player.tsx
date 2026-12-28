@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/sheet";
 import { resolveProviderId } from "@/lib/ai/models";
 import { askTeacher, requestDiscussion } from "@/lib/chat/client";
+import { recordUsage } from "@/lib/db/usage";
 import { PlaybackEngine } from "@/lib/playback/engine";
 import { estimateSpeechDuration } from "@/lib/playback/speech";
 import { usePlaybackStore } from "@/lib/store/playback-store";
@@ -62,6 +63,26 @@ export function ClassroomPlayer({ classroom }: { classroom: Classroom }) {
   const [chatNotice, setChatNotice] = useState<string | null>(null);
   const [discussionActive, setDiscussionActive] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+
+  const trackUsage = useCallback(
+    (
+      task: "chat" | "discussion",
+      usage: Parameters<typeof recordUsage>[0]["usage"] | undefined,
+      label?: string,
+      sectionId?: string,
+    ) => {
+      if (!usage) return;
+      void recordUsage({
+        task,
+        modelId: classroom.modelId,
+        usage,
+        classroomId: classroom.id,
+        ...(label ? { label } : {}),
+        ...(sectionId ? { sectionId } : {}),
+      }).catch(() => undefined);
+    },
+    [classroom.id, classroom.modelId],
+  );
 
   const status = usePlaybackStore((state) => state.status);
   const sectionIndex = usePlaybackStore((state) => state.sectionIndex);
@@ -187,6 +208,7 @@ export function ClassroomPlayer({ classroom }: { classroom: Classroom }) {
           setChatMessages((current) => [...current, ...data.messages]);
         }
         setChatNotice(discussionNotice(data.stopReason));
+        trackUsage("discussion", data.usage, `讨论 · ${target.title}`, target.id);
 
         for (const message of data.messages) {
           if (controller.signal.aborted) return;
@@ -217,7 +239,7 @@ export function ClassroomPlayer({ classroom }: { classroom: Classroom }) {
         }
       }
     },
-    [classroom],
+    [classroom, trackUsage],
   );
 
   useEffect(() => {
@@ -275,6 +297,7 @@ export function ClassroomPlayer({ classroom }: { classroom: Classroom }) {
 
       if (controller.signal.aborted) return;
       setChatMessages((current) => [...current, data.message]);
+      trackUsage("chat", data.usage, `问答 · ${section?.title ?? classroom.topic}`);
       void speakChat(data.message);
     } catch (error) {
       if (!controller.signal.aborted) {

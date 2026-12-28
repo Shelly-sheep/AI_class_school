@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
   try {
     const model = getModel({ modelId, apiKey });
-    const draft = await generateJson<GeneratedRoleList>({
+    const { data: draft, usage } = await generateJson<GeneratedRoleList>({
       model,
       schema: GeneratedRoleListSchema,
       schemaName: "RoleDraftList",
@@ -42,7 +42,10 @@ export async function POST(request: Request) {
     });
 
     const roles: Role[] = materializeRoles(draft);
-    return Response.json({ ok: true, data: { roles } });
+    return Response.json({
+      ok: true,
+      data: { roles, ...(usage ? { usage } : {}) },
+    });
   } catch (error) {
     return generationErrorResponse(error);
   }

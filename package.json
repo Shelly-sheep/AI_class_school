@@ -7,7 +7,6 @@
     "build": "next build",
     "postbuild": "node scripts/prepare-standalone.mjs",
     "start": "node .next/standalone/server.js",
-    "start:next": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:json": "tsx lib/ai/json.test.ts",
@@ -18,7 +17,8 @@
     "test:quiz": "tsx lib/quiz/scoring.test.ts",
     "test:whiteboard": "tsx components/scene/whiteboard-canvas.test.tsx",
     "test:graph": "tsx lib/orchestration/classroom-graph.test.ts",
-    "test:unit": "pnpm test:json && pnpm test:semaphore && pnpm test:pipeline && pnpm test:playback && pnpm test:slide && pnpm test:quiz && pnpm test:whiteboard && pnpm test:graph"
+    "test:usage": "tsx lib/usage/usage.test.ts",
+    "test:unit": "pnpm test:json && pnpm test:semaphore && pnpm test:pipeline && pnpm test:playback && pnpm test:slide && pnpm test:quiz && pnpm test:whiteboard && pnpm test:graph && pnpm test:usage"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.123",

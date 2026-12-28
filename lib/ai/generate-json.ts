@@ -7,6 +7,8 @@ import {
 import type { z } from "zod";
 
 import { parseJsonWithRepair } from "@/lib/ai/json";
+import { addTokenUsage, toTokenUsage } from "@/lib/ai/usage";
+import type { TokenUsage } from "@/lib/types/usage";
 
 export interface GenerateJsonOptions<T> {
   model: LanguageModel;
@@ -19,10 +21,17 @@ export interface GenerateJsonOptions<T> {
   temperature?: number;
 }
 
+export interface GenerateJsonResult<T> {
+  data: T;
+  usage?: TokenUsage;
+}
+
 /**
  * 结构化生成双路径：
  * 1. generateObject + Zod（首选）
  * 2. 结构化失败时 generateText + JSON 修复 + Zod 校验（降级）
+ *
+ * 同时返回本次（含降级）的 token 用量，供成本统计。
  */
 export async function generateJson<T>({
   model,
@@ -33,9 +42,9 @@ export async function generateJson<T>({
   prompt,
   abortSignal,
   temperature = 0.4,
-}: GenerateJsonOptions<T>): Promise<T> {
+}: GenerateJsonOptions<T>): Promise<GenerateJsonResult<T>> {
   try {
-    const { object } = await generateObject({
+    const { object, usage } = await generateObject({
       model,
       schema,
       schemaName,
@@ -45,13 +54,17 @@ export async function generateJson<T>({
       temperature,
       abortSignal,
     });
-    return schema.parse(object);
+    return {
+      data: schema.parse(object),
+      usage: toTokenUsage(usage),
+    };
   } catch (error) {
     if (!(error instanceof NoObjectGeneratedError)) {
       throw error;
     }
 
-    const { text } = await generateText({
+    const firstUsage = toTokenUsage(error.usage);
+    const { text, usage } = await generateText({
       model,
       system,
       prompt: `${prompt}\n\n只输出一个合法 JSON 对象，不要代码围栏，不要解释。`,
@@ -64,6 +77,9 @@ export async function generateJson<T>({
       throw error;
     }
 
-    return repaired.data;
+    return {
+      data: repaired.data,
+      usage: addTokenUsage(firstUsage, toTokenUsage(usage)),
+    };
   }
 }

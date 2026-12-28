@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 
   try {
     const model = getModel({ modelId, apiKey });
-    const draft = await generateJson<OutlineDraft>({
+    const { data: draft, usage } = await generateJson<OutlineDraft>({
       model,
       schema: OutlineDraftSchema,
       schemaName: "OutlineDraft",
@@ -37,7 +37,10 @@ export async function POST(request: Request) {
     });
 
     const outline = materializeOutline(draft);
-    return Response.json({ ok: true, data: outline });
+    return Response.json({
+      ok: true,
+      data: { ...outline, ...(usage ? { usage } : {}) },
+    });
   } catch (error) {
     return generationErrorResponse(error);
   }

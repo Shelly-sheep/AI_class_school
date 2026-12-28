@@ -21,7 +21,7 @@ systemd → node /opt/aiclassroom/server.js（Next.js standalone）
 ```
 
 说明：
-- 课堂数据只存在**用户当前浏览器**的 IndexedDB，服务器不保存课堂内容。
+- 课堂数据与用量记录只存在**用户当前浏览器**的 IndexedDB，服务器不保存课堂内容或用量明细。
 - API Key 可放服务端环境变量，也可由用户在设置面板临时填写（仅存本机浏览器）。
 - 构建产物为 `.next/standalone`，运行时不安装 `node_modules`。
 

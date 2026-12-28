@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BookOpen, Boxes, Sparkles } from "lucide-react";
 
 import { SettingsSheet } from "@/components/settings/settings-sheet";
@@ -19,14 +20,20 @@ const STACK = [
 export default function Home() {
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center gap-10 bg-background px-6 py-16">
-      <div className="absolute top-6 right-6">
+      <div className="absolute top-6 right-6 flex items-center gap-2">
+        <Link
+          href="/usage"
+          className="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-xs font-medium transition-colors hover:bg-muted"
+        >
+          用量与成本
+        </Link>
         <SettingsSheet />
       </div>
 
       <div className="flex max-w-2xl flex-col items-center gap-6 text-center">
         <Badge variant="secondary" className="gap-1.5">
           <Sparkles className="size-3.5" />
-          M1 · 生成管线就绪
+          M4 · 工程化完成
         </Badge>
         <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
           AIClassRoom

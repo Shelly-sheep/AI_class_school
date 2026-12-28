@@ -5,6 +5,7 @@ import { generateText } from "ai";
 import { toModelApiError } from "@/lib/ai/errors";
 import { buildChatPrompt } from "@/lib/ai/prompts/tasks/chat";
 import { getModel } from "@/lib/ai/providers";
+import { toTokenUsage } from "@/lib/ai/usage";
 import {
   ChatRequestSchema,
   type ChatData,
@@ -63,7 +64,7 @@ export async function POST(request: Request): Promise<Response> {
       roleMap: new Map(input.roles.map((role) => [role.id, role])),
     });
 
-    const { text } = await generateText({
+    const { text, usage } = await generateText({
       model: getModel({ modelId: input.modelId, apiKey: input.apiKey }),
       system,
       prompt,
@@ -82,12 +83,14 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
+    const tokenUsage = toTokenUsage(usage);
     const data: ChatData = {
       message: {
         id: randomUUID(),
         roleId: teacher.id,
         content,
       },
+      ...(tokenUsage ? { usage: tokenUsage } : {}),
     };
     const response: ChatResponse = { ok: true, data };
     return Response.json(response);

@@ -2,7 +2,7 @@
 
 输入一个学习主题，AI 生成 **1 位老师 + 2–4 位学生**、**4–6 章课程大纲**，并发生成每章的 PPT / 白板 / 随堂测验，最后在浏览器里播放一堂**有语音、可提问、可多角色讨论**的课。
 
-> 不依赖服务端数据库：课堂数据保存在浏览器 IndexedDB（Dexie），刷新与重开浏览器仍可继续。
+> 不依赖服务端数据库：课堂数据与用量记录保存在浏览器 IndexedDB（Dexie），刷新与重开浏览器仍可继续。
 
 ---
 
@@ -14,6 +14,7 @@
 - **Q&A**：课堂中向老师提问，自动暂停播放，回复后可继续。
 - **多角色讨论**：白板结束后由 LangGraph 触发老师 + 学生轮转，默认最多 5 轮。
 - **TTS**：OpenAI TTS 或本地 IndexTTS；失败时静默降级为字幕节奏，不阻断课堂。
+- **用量与成本监控**：每次角色/大纲/章节/问答/讨论生成后记录 token 与按公开价格估算的费用，`/usage` 提供汇总卡片、7 天趋势图与分场景/分模型明细。
 - **工程化**：Zod 校验、错误边界、加载/空态/重试、暗色模式、移动端对话面板、standalone 部署。
 
 ---
@@ -122,7 +123,7 @@ Classroom → PlaybackEngine → Action handlers
 | `pnpm start` | 运行 standalone 产物（`node .next/standalone/server.js`） |
 | `pnpm typecheck` | TypeScript 检查 |
 | `pnpm lint` | ESLint |
-| `pnpm test:unit` | 37 项纯逻辑 / 渲染单元测试 |
+| `pnpm test:unit` | 40 项纯逻辑 / 渲染 / 用量统计单元测试 |
 
 生产构建与部署：
 
@@ -143,18 +144,21 @@ app/                    页面与 Route Handlers
   error.tsx             路由级错误边界（重试）
   global-error.tsx      根布局错误兜底
   classroom/[id]/       课堂播放页
+  usage/                用量与成本看板
   api/health            部署健康检查
 components/
   classroom/            播放器、控制条、侧栏
   scene/                Slide / Whiteboard / Quiz
   wizard/               三步生成向导
   chat/                 Q&A 与讨论
+  usage/                用量卡片、SVG 趋势图
 lib/
   types/                Zod schema 与类型（唯一来源）
-  ai/                   模型工厂、提示词、错误映射
+  ai/                   模型工厂、提示词、错误映射、价格表
   playback/             播放引擎、Action handlers、语音节奏
   orchestration/        LangGraph 讨论图
-  db/                   Dexie 读写
+  db/                   Dexie 读写（课堂 + 用量）
+  usage/                用量汇总与格式化
   store/                Zustand
 deploy/                 nginx / systemd / 发布脚本
 docs/                   部署文档与演示脚本
@@ -165,14 +169,16 @@ requirements/           模块规格
 
 ## 演示
 
+- 全功能页面预览：[docs/preview/index.html](docs/preview/index.html)
 - 5 分钟演示脚本与镜头表：[docs/DEMO.md](docs/DEMO.md)
-- 建议演示顺序：首页生成 → Slide → Whiteboard（自动讨论）→ Q&A → Quiz → 暗色模式 / 移动端 → 健康检查。
+- 建议演示顺序：首页生成 → Slide → Whiteboard（自动讨论）→ Q&A → Quiz → 用量看板 → 暗色模式 / 移动端 → 健康检查。
 
 ---
 
 ## 边界与已知限制
 
-- 不做登录、实时直播、服务端数据库；课堂数据只属于当前浏览器。
+- 不做登录、实时直播、服务端数据库；课堂数据与用量记录只属于当前浏览器。
+- 用量费用按供应商公开价格估算，实际账单以供应商为准；未知模型按 $0 展示。
 - 生成质量依赖所选模型；结构化输出不合法时会返回可读错误并支持重试。
 - TTS 需要可用供应商；未配置或额度不足时自动降级为字幕节奏并提示一次。
 - 浏览器首次播放需要用户手势，自动播放被拦截时会回退字幕节奏。

@@ -1,5 +1,6 @@
 import type { LanguageModel } from "ai";
 
+import type { TokenUsage } from "@/lib/types/usage";
 import {
   QuizSceneSchema,
   SlideSceneSchema,
@@ -23,7 +24,7 @@ async function generateScene(params: {
   topic: string;
   roles: Role[];
   section: Section;
-}): Promise<Scene> {
+}): Promise<{ scene: Scene; usage?: TokenUsage }> {
   const common = {
     model: params.model,
     system: GEN_ACTIONS_SYSTEM,
@@ -37,27 +38,33 @@ async function generateScene(params: {
   };
 
   switch (params.section.sceneType) {
-    case "slide":
-      return generateJson({
+    case "slide": {
+      const result = await generateJson({
         ...common,
         schema: SlideSceneSchema,
         schemaName: "SlideSceneDraft",
         schemaDescription: "PPT 场景：标题、要点与动作序列",
       });
-    case "whiteboard":
-      return generateJson({
+      return { scene: result.data, usage: result.usage };
+    }
+    case "whiteboard": {
+      const result = await generateJson({
         ...common,
         schema: WhiteboardSceneSchema,
         schemaName: "WhiteboardSceneDraft",
         schemaDescription: "白板场景：SVG 动作序列",
       });
-    case "quiz":
-      return generateJson({
+      return { scene: result.data, usage: result.usage };
+    }
+    case "quiz": {
+      const result = await generateJson({
         ...common,
         schema: QuizSceneSchema,
         schemaName: "QuizSceneDraft",
         schemaDescription: "随堂测验场景：题目、总分与动作序列",
       });
+      return { scene: result.data, usage: result.usage };
+    }
   }
 }
 
@@ -78,7 +85,12 @@ export async function POST(request: Request) {
 
   try {
     const model = getModel({ modelId, apiKey });
-    const scene = await generateScene({ model, topic, roles, section });
+    const { scene, usage } = await generateScene({
+      model,
+      topic,
+      roles,
+      section,
+    });
 
     if (scene.type !== section.sceneType) {
       throw new GenerationError(
@@ -92,6 +104,7 @@ export async function POST(request: Request) {
       data: {
         sectionId: section.id,
         scene: normalizeScene(scene, roles),
+        ...(usage ? { usage } : {}),
       },
     });
   } catch (error) {

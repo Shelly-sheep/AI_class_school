@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AIClassRoom · 页面预览</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f7f5;
+        --card: #ffffff;
+        --fg: #171717;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+        --accent: #2563eb;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b0b0c;
+          --card: #151518;
+          --fg: #f5f5f5;
+          --muted: #a1a1aa;
+          --border: #2a2a2f;
+          --accent: #60a5fa;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+      header {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 56px 24px 24px;
+      }
+      h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: -0.03em; }
+      .lead { margin: 0; color: var(--muted); max-width: 760px; }
+      .meta { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+      .tag {
+        border: 1px solid var(--border);
+        background: var(--card);
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 8px 24px 64px;
+        display: grid;
+        gap: 22px;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      }
+      figure {
+        margin: 0;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      figure.wide { grid-column: 1 / -1; }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: #fff;
+      }
+      figcaption { padding: 14px 16px 18px; border-top: 1px solid var(--border); }
+      figcaption h2 { margin: 0 0 4px; font-size: 15px; }
+      figcaption p { margin: 0; font-size: 13px; color: var(--muted); }
+      a { color: inherit; }
+      footer {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 24px 56px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.95em;
+      }
+      @media (max-width: 640px) {
+        header { padding-top: 36px; }
+        h1 { font-size: 26px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>AIClassRoom · 页面预览</h1>
+      <p class="lead">
+        生产构建（standalone）实际运行截图，覆盖首页、生成向导、课堂 Slide / Whiteboard / Quiz
+        与用量成本看板。演示课堂与用量记录为本地示例数据，保存在浏览器 IndexedDB。
+      </p>
+      <div class="meta">
+        <span class="tag">Next.js 16 · React 19</span>
+        <span class="tag">http://127.0.0.1:3105</span>
+        <span class="tag">2026-12-28</span>
+        <span class="tag">7 张截图</span>
+      </div>
+    </header>
+
+    <main>
+      <figure>
+        <a href="01-home.jpg" target="_blank" rel="noreferrer">
+          <img src="01-home.jpg" alt="AIClassRoom 首页" loading="lazy" />
+        </a>
+        <figcaption>
+          <h2>01 · 首页</h2>
+          <p>主题输入、角色偏好、示例主题、设置入口与「用量与成本」入口。</p>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <a href="02-wizard.jpg" target="_blank" rel="noreferrer">
+          <img src="02-wizard.jpg" alt="生成向导" loading="lazy" />
+        </a>
+        <figcaption>
+          <h2>02 · 生成向导</h2>
+          <p>角色 → 大纲 → 生成三步流程；截图为未配置 API Key 时的错误提示、空态与重试按钮。</p>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <a href="03-classroom-slide.jpg" target="_blank" rel="noreferrer">
+          <img src="03-classroom-slide.jpg" alt="课堂 Slide 场景" loading="lazy" />
+        </a>
+        <figcaption>
+          <h2>03 · 课堂 · Slide</h2>
+          <p>PPT 讲解、章节导航、角色头像、台词区与底部播放控制条。</p>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <a href="04-classroom-whiteboard.jpg" target="_blank" rel="noreferrer">
+          <img src="04-classroom-whiteboard.jpg" alt="课堂 Whiteboard 场景" loading="lazy" />
+        </a>
+        <figcaption>
+          <h2>04 · 课堂 · Whiteboard</h2>
+          <p>1000×600 SVG 虚拟坐标，文字、矩形、椭圆、箭头按动作顺序绘制，播放中状态。</p>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <a href="05-classroom-quiz.jpg" target="_blank" rel="noreferrer">
+          <img src="05-classroom-quiz.jpg" alt="课堂 Quiz 场景" loading="lazy" />
+        </a>
+        <figcaption>
+          <h2>05 · 课堂 · Quiz</h2>
+          <p>题干、四个选项、多选支持、分值与提交入口；提交后揭示对错与解析。</p>
+        </figcaption>
+      </figure>
+
+      <figure class="wide">
+        <a href="06-usage-dashboard.jpg" target="_blank" rel="noreferrer">
+          <img src="06-usage-dashboard.jpg" alt="用量与成本看板汇总卡片" loading="lazy" />
+        </a>
+        <figcaption>
+          <h2>06 · 用量与成本 · 汇总卡片</h2>
+          <p>
+            累计费用、今日费用、累计 tokens、调用次数。示例数据共 18 次调用、约 32.1k tokens、估算费用 $0.017。
+          </p>
+        </figcaption>
+      </figure>
+
+      <figure class="wide">
+        <a href="07-usage-chart.jpg" target="_blank" rel="noreferrer">
+          <img src="07-usage-chart.jpg" alt="用量与成本看板趋势图" loading="lazy" />
+        </a>
+        <figcaption>
+          <h2>07 · 用量与成本 · 趋势与拆分</h2>
+          <p>
+            最近 7 天费用柱状图，可按费用 / Tokens 切换；下方按场景统计 token 与估算费用，
+            另有按模型拆分与最近记录表。
+          </p>
+        </figcaption>
+      </figure>
+    </main>
+
+    <footer>
+      说明：生成向导截图中的红色错误来自“未配置 API Key”，用于展示失败重试与降级提示；配置
+      <code>.env.local</code> 后可走完整生成流程。所有截图均来自生产构建，非设计稿。
+    </footer>
+  </body>
+</html>

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { RoleSchema } from "@/lib/types/classroom";
 import { ApiErrorSchema } from "@/lib/types/settings";
+import { TokenUsageSchema } from "@/lib/types/usage";
 
 export const ChatMessageSchema = z.object({
   id: z.string().min(1),
@@ -25,6 +26,7 @@ export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
 export const ChatDataSchema = z.object({
   message: ChatMessageSchema,
+  usage: TokenUsageSchema.optional(),
 });
 export type ChatData = z.infer<typeof ChatDataSchema>;
 
@@ -62,6 +64,7 @@ export const DiscussionDataSchema = z.object({
   stopReason: DiscussionStopReasonSchema,
   /** 供应商错误码，仅用于 UI 内联提示，不含密钥 */
   errorCode: z.string().optional(),
+  usage: TokenUsageSchema.optional(),
 });
 export type DiscussionData = z.infer<typeof DiscussionDataSchema>;
 
